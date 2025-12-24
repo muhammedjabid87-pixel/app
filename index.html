@@ -1,0 +1,3187 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Megumi - Anonymous Community Support</title>
+    <!-- Leaflet Maps -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <style>
+        :root {
+            --primary-color: #FF4D94;
+            --primary-light: #FF85B3;
+            --primary-dark: #CC0052;
+            --accent-color: #FFD166;
+            --neutral-light: #FFF5F8;
+            --neutral-bg: #FFFFFF;
+            --text-primary: #1A1A1A;
+            --text-secondary: #775566;
+            --border-color: #F8E1EA;
+            --success-color: #FF4D94;
+            --radius: 16px;
+            --shadow-sm: 0 4px 12px rgba(255, 77, 148, 0.05);
+            --shadow-md: 0 8px 32px rgba(255, 77, 148, 0.1);
+            --shadow-lg: 0 16px 48px rgba(255, 77, 148, 0.15);
+            --gradient-primary: linear-gradient(135deg, #FF4D94 0%, #FF85B3 100%);
+        }
+
+        body.dark-mode {
+            --neutral-light: #121212;
+            --neutral-bg: #1E1E1E;
+            --text-primary: #F0F0F0;
+            --text-secondary: #A0A0A0;
+            --border-color: #333333;
+            --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Custom Font Color Override */
+        body[data-custom-font-color] {
+            --text-primary: var(--custom-text-primary);
+            --text-secondary: var(--custom-text-secondary);
+        }
+
+        /* Theme: Ocean */
+        body.theme-ocean {
+            --primary-color: #0891B2;
+            --primary-light: #22D3EE;
+            --primary-dark: #0E7490;
+            --accent-color: #38BDF8;
+            --neutral-light: #F0FDFA;
+            --border-color: #CFFAFE;
+            --gradient-primary: linear-gradient(135deg, #0891B2 0%, #22D3EE 100%);
+        }
+
+        /* Theme: Forest */
+        body.theme-forest {
+            --primary-color: #059669;
+            --primary-light: #34D399;
+            --primary-dark: #047857;
+            --accent-color: #10B981;
+            --neutral-light: #ECFDF5;
+            --border-color: #D1FAE5;
+            --gradient-primary: linear-gradient(135deg, #059669 0%, #34D399 100%);
+        }
+
+        /* Theme: Sunset */
+        body.theme-sunset {
+            --primary-color: #EA580C;
+            --primary-light: #FB923C;
+            --primary-dark: #C2410C;
+            --accent-color: #F97316;
+            --neutral-light: #FFF7ED;
+            --border-color: #FFEDD5;
+            --gradient-primary: linear-gradient(135deg, #EA580C 0%, #FB923C 100%);
+        }
+
+        /* Theme: Lavender */
+        body.theme-lavender {
+            --primary-color: #7C3AED;
+            --primary-light: #A78BFA;
+            --primary-dark: #6D28D9;
+            --accent-color: #8B5CF6;
+            --neutral-light: #F5F3FF;
+            --border-color: #EDE9FE;
+            --gradient-primary: linear-gradient(135deg, #7C3AED 0%, #A78BFA 100%);
+        }
+
+        /* Theme Picker Styles */
+        .theme-picker-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 10000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .theme-picker-content {
+            background: var(--neutral-bg);
+            padding: 2rem;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .theme-option {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            margin-bottom: 10px;
+        }
+
+        .theme-option:hover {
+            background: var(--neutral-light);
+            transform: translateX(5px);
+        }
+
+        .theme-option.active {
+            border-color: var(--primary-color);
+            background: var(--neutral-light);
+        }
+
+        .theme-swatch {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .theme-info h4 {
+            font-size: 1rem;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+
+        .theme-info p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* Font Color Picker Styles */
+        .font-color-section {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px dashed var(--border-color);
+        }
+
+        .font-color-section h4 {
+            font-size: 1rem;
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .font-color-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .font-color-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .font-color-option:hover {
+            transform: scale(1.15);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .font-color-option.active {
+            border-color: var(--primary-color);
+            transform: scale(1.1);
+            box-shadow: 0 0 0 3px rgba(255, 77, 148, 0.3);
+        }
+
+        .custom-color-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 0.5rem;
+        }
+
+        .custom-color-input {
+            width: 50px;
+            height: 40px;
+            padding: 0;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .custom-color-input::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+
+        .custom-color-input::-webkit-color-swatch {
+            border: none;
+            border-radius: 8px;
+        }
+
+        .reset-font-color {
+            background: var(--neutral-light);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .reset-font-color:hover {
+            background: var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .font-preview {
+            background: var(--neutral-light);
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-top: 1rem;
+            text-align: center;
+        }
+
+        .font-preview-heading {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .font-preview-body {
+            font-size: 0.9rem;
+        }
+
+        /* Dark mode toggle button styles */
+        .theme-toggle {
+            background: var(--neutral-bg);
+            border: 1px solid var(--border-color);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.2rem;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            color: var(--primary-color);
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: var(--shadow-md);
+        }
+
+        .theme-toggle:active {
+            transform: scale(0.95);
+        }
+
+        .dark-mode .theme-toggle {
+            color: #FFD700;
+            /* Gold for sun */
+        }
+
+        /* Adjustments for dark mode */
+        .dark-mode .post-item {
+            background: #252525;
+            border-left-color: var(--primary-color);
+        }
+
+        .dark-mode .demo-feed {
+            background: #181818;
+            border-color: #333;
+        }
+
+        .dark-mode .auth-card {
+            background: #1E1E1E;
+            color: #F0F0F0;
+        }
+
+        .dark-mode input,
+        .dark-mode textarea {
+            background: #252525;
+            color: #F0F0F0;
+            border-color: #444;
+        }
+
+        .dark-mode .modal-content {
+            background: #1E1E1E;
+            color: #F0F0F0;
+        }
+
+        .dark-mode .map-container {
+            background: #1E1E1E;
+        }
+
+        .dark-mode .radar-section {
+            background: #1E1E1E;
+            border-color: #333;
+        }
+
+        .dark-mode .radar-container {
+            background: #121212;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        .logo span {
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        h2,
+        h3 {
+            color: var(--primary-color);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+            background: var(--neutral-light);
+        }
+
+        /* Content Card Styling */
+        .auth-card,
+        .demo-section,
+        .radar-section,
+        .main-container {
+            background: var(--neutral-bg) !important;
+            border: 1px solid var(--border-color) !important;
+        }
+
+        .dark-mode .auth-card,
+        .dark-mode .demo-section,
+        .dark-mode .radar-section,
+        .dark-mode .main-container {
+            background: rgba(30, 30, 30, 0.95) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        }
+
+        /* Floating Theme Button */
+        .floating-theme-btn {
+            position: fixed;
+            bottom: 100px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: var(--gradient-primary);
+            border: none;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+            cursor: pointer;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .floating-theme-btn:hover {
+            transform: scale(1.1) rotate(15deg);
+            box-shadow: 0 6px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .floating-theme-btn:active {
+            transform: scale(0.95);
+        }
+
+        header {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 77, 148, 0.1);
+            padding: 0.75rem 1.5rem;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* Bottom Tab Bar */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.85);
+            /* Slightly more transparent */
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 77, 148, 0.2);
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0 25px;
+            /* Added bottom padding for mobile safe area */
+            z-index: 10000;
+            /* FRONT of petals if user wants, but I put petals at 9999 */
+            box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .tab-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            color: #AA8899;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            flex: 1;
+            position: relative;
+        }
+
+        .tab-item.active {
+            color: var(--primary-color);
+            transform: translateY(-5px);
+        }
+
+        .tab-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            width: 5px;
+            height: 5px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--primary-light);
+        }
+
+        .tab-icon {
+            font-size: 1.6rem;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+        }
+
+        .tab-label {
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .main-container {
+            padding-bottom: 80px;
+            /* Space for bottom nav */
+        }
+
+        @media (min-width: 768px) {
+            .bottom-nav {
+                max-width: 450px;
+                left: 50%;
+                transform: translateX(-50%);
+                border-radius: 20px 20px 0 0;
+            }
+        }
+
+        .header-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--primary-color);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        nav {
+            display: flex;
+            gap: 2rem;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-weight: 500;
+            transition: color 0.3s;
+            cursor: pointer;
+        }
+
+        nav a:hover {
+            color: var(--primary-color);
+        }
+
+        .main-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+            margin-bottom: 4rem;
+        }
+
+        .hero-content h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            line-height: 1.2;
+            color: var(--text-primary);
+        }
+
+        .hero-content p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            line-height: 1.8;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: var(--radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--primary-color);
+            border: 2px solid var(--primary-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .hero-visual {
+            background: linear-gradient(135deg, #E8F4F8 0%, #F0E8F8 100%);
+            border-radius: var(--radius);
+            padding: 3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-visual::before {
+            content: '🤝';
+            font-size: 150px;
+            opacity: 0.8;
+        }
+
+        .demo-section {
+            background: var(--neutral-bg);
+            padding: 3rem;
+            border-radius: var(--radius);
+            margin-bottom: 4rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .demo-section h2 {
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            color: var(--text-primary);
+        }
+
+        .demo-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        .demo-feed {
+            background: var(--neutral-light);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            max-height: 600px;
+            overflow-y: auto;
+            border: 2px solid var(--primary-color);
+        }
+
+        .post-item {
+            background: var(--neutral-bg);
+            padding: 1.5rem;
+            border-radius: var(--radius);
+            margin-bottom: 1.5rem;
+            border-left: 5px solid var(--primary-color);
+            animation: slideIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: var(--shadow-md);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .post-item:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .post-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .post-label {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: var(--primary-light);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .post-distance {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .post-content {
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+            font-weight: 500;
+            font-size: 1rem;
+        }
+
+        .post-footer {
+            display: flex;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            flex-wrap: wrap;
+            margin-bottom: 0.75rem;
+        }
+
+        .post-footer span {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .form-section {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .form-section h3 {
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .input-group label {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+        }
+
+        input,
+        textarea {
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 1rem;
+            color: var(--text-primary);
+            transition: border-color 0.3s;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(45, 122, 143, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .btn-post {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: var(--radius);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(255, 77, 148, 0.2);
+        }
+
+        .btn-post:hover {
+            background: var(--secondary-color);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(255, 77, 148, 0.3);
+        }
+
+        .btn-help {
+            background: var(--success-color);
+            color: white;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+            width: 100%;
+        }
+
+        .btn-help:hover {
+            background: #45a049;
+            transform: scale(1.02);
+        }
+
+        footer {
+            background: var(--text-primary);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+            margin-top: 4rem;
+        }
+
+        .success-message {
+            background: var(--success-color);
+            color: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: none;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        .toast-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--primary-color);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            z-index: 2000;
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 350px;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .toast-notification.show {
+            transform: translateX(0);
+        }
+
+        .empty-feed-message {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+        }
+
+        /* Auth Overlay */
+        #authOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--neutral-light);
+            z-index: 5000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .auth-card {
+            background: white;
+            padding: 3rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .auth-logo {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .auth-title {
+            font-size: 1.8rem;
+            color: var(--primary-color);
+            margin-bottom: 2rem;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Profile Section */
+        .profile-header {
+            background: var(--gradient-primary);
+            color: white;
+            padding: 4rem 2rem;
+            border-radius: var(--radius);
+            margin-bottom: 2rem;
+            text-align: center;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .profile-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            background: white;
+            color: var(--primary-color);
+            font-size: 3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            margin: 0 auto 1rem;
+            font-weight: bold;
+        }
+
+        .profile-name {
+            font-size: 2rem;
+            font-weight: 600;
+            color: white !important;
+        }
+
+        .profile-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-top: 2rem;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 1rem;
+            border-radius: var(--radius);
+        }
+
+        .stat-box .count {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: white;
+        }
+
+        .stat-box .label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        @media (max-width: 768px) {
+            .hero {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+
+            .hero-content h1 {
+                font-size: 1.8rem;
+            }
+
+            .demo-container {
+                grid-template-columns: 1fr;
+            }
+
+            .cta-buttons {
+                flex-direction: column;
+            }
+
+            nav {
+                display: none;
+                /* Can be improved for mobile later */
+            }
+
+            /* Show basics on mobile */
+            .mobile-nav-show {
+                display: flex !important;
+                gap: 1rem;
+            }
+
+            .header-container {
+                flex-direction: column;
+                gap: 1rem;
+            }
+        }
+
+        /* Map Modal Styles */
+        #mapModal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 10000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(8px);
+        }
+
+        .map-container {
+            background: white;
+            width: 90%;
+            max-width: 900px;
+            height: 80vh;
+            border-radius: var(--radius);
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            z-index: 10001;
+            background: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--shadow-md);
+        }
+
+        .map-info {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10001;
+            background: white;
+            padding: 1rem 2rem;
+            border-radius: 30px;
+            box-shadow: var(--shadow-md);
+            font-weight: 600;
+            color: var(--primary-color);
+            pointer-events: none;
+        }
+
+        /* Proximity Alert Styles */
+        #proximityAlert {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(45, 122, 143, 0.95);
+            z-index: 20000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-align: center;
+            padding: 2rem;
+            animation: pulse-bg 2s infinite;
+        }
+
+        /* Radar UI Reskin (Friendly Theme) */
+        .radar-section {
+            background: white;
+            border-radius: var(--radius);
+            padding: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            border: 1px solid #eef2f3;
+            box-shadow: var(--shadow-lg);
+            color: var(--text-primary);
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #ffffff 0%, #f9fbfc 100%);
+        }
+
+        .radar-container {
+            width: 280px;
+            height: 280px;
+            background: #f0f4f8;
+            border-radius: 50%;
+            border: 4px solid white;
+            position: relative;
+            box-shadow: inset 0 0 20px rgba(255, 77, 148, 0.05), var(--shadow-md);
+        }
+
+        .radar-sweep {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 140px;
+            height: 140px;
+            background: linear-gradient(45deg, rgba(45, 122, 143, 0.2) 0%, transparent 60%);
+            transform-origin: top left;
+            animation: sweep 4s linear infinite;
+            border-radius: 0 100% 0 0;
+        }
+
+        @keyframes sweep {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .radar-grid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background-image:
+                radial-gradient(circle, transparent 30%, rgba(255, 77, 148, 0.05) 31%, rgba(255, 77, 148, 0.05) 32%, transparent 33%),
+                radial-gradient(circle, transparent 60%, rgba(255, 77, 148, 0.05) 61%, rgba(255, 77, 148, 0.05) 62%, transparent 63%),
+                linear-gradient(to right, transparent 49.5%, rgba(255, 77, 148, 0.08) 50%, transparent 50.5%),
+                linear-gradient(to bottom, transparent 49.5%, rgba(255, 77, 148, 0.08) 50%, transparent 50.5%);
+        }
+
+        .radar-user-dot {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            box-shadow: 0 0 12px var(--primary-light);
+            transform: translate(-50%, -50%);
+            z-index: 5;
+            transition: opacity 0.3s, transform 0.3s;
+            border: 2px solid white;
+        }
+
+        .radar-me-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 10px;
+            height: 10px;
+            background: #FF6B6B;
+            border-radius: 50%;
+            box-shadow: 0 0 15px rgba(255, 107, 107, 0.4);
+            transform: translate(-50%, -50%);
+            z-index: 6;
+            border: 2px solid white;
+        }
+
+        .radar-status {
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+            font-weight: 700;
+            color: var(--primary-color);
+            text-transform: capitalize;
+        }
+
+        .radar-count {
+            font-weight: 500;
+            font-size: 1rem;
+            color: var(--text-secondary);
+            background: #fff0f6;
+            padding: 8px 20px;
+            border-radius: 20px;
+        }
+
+        @keyframes pulse-bg {
+            0% {
+                background: rgba(45, 122, 143, 0.95);
+            }
+
+            50% {
+                background: rgba(239, 68, 68, 0.95);
+            }
+
+            100% {
+                background: rgba(45, 122, 143, 0.95);
+            }
+        }
+
+        .proximity-icon {
+            font-size: 5rem;
+            margin-bottom: 1.5rem;
+            animation: ring 0.5s infinite;
+        }
+
+        @keyframes ring {
+            0% {
+                transform: rotate(0);
+            }
+
+            25% {
+                transform: rotate(15deg);
+            }
+
+            50% {
+                transform: rotate(0);
+            }
+
+            75% {
+                transform: rotate(-15deg);
+            }
+
+            100% {
+                transform: rotate(0);
+            }
+        }
+
+        .btn-stop-ring {
+            background: white;
+            color: var(--primary-color);
+            border: none;
+            padding: 1rem 3rem;
+            border-radius: 50px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s;
+        }
+
+        .btn-stop-ring:active {
+            transform: scale(0.95);
+        }
+
+        .help-action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .btn-cancel-help {
+            background: #fdf2f2;
+            color: #ef4444;
+            border: 1px solid #fee2e2;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            flex: 1;
+        }
+
+        .btn-view-location {
+            background: #ecfdf5;
+            color: #10b981;
+            border: 1px solid #d1fae5;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            flex: 2;
+        }
+    </style>
+</head>
+
+<body>
+
+
+
+    <header id="mainHeader" class="hidden">
+        <div class="header-container">
+            <div class="logo">
+                <div class="logo-icon">🌸</div>
+                <span style="font-size: 1.4rem; letter-spacing: -0.5px; color: var(--primary-color);">Megumi</span>
+            </div>
+            <nav class="mobile-nav-show" style="align-items: center; gap: 15px;">
+                <!-- Theme toggle kept in header -->
+                <button class="theme-toggle" id="darkModeBtn" onclick="toggleTheme()" title="Toggle Dark Mode"
+                    style="width: 38px; height: 38px; font-size: 1rem;">
+                    🌙
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- BOTTOM TAB BAR -->
+    <div id="bottomNav" class="bottom-nav hidden">
+        <div class="tab-item active" onclick="showView('feed', this)">
+            <div class="tab-icon">🏠</div>
+            <div class="tab-label">Feed</div>
+        </div>
+        <div class="tab-item" onclick="showView('radar', this)">
+            <div class="tab-icon">📡</div>
+            <div class="tab-label">Radar</div>
+        </div>
+        <div class="tab-item" onclick="showView('profile', this)">
+            <div class="tab-icon" id="bottomProfileIcon">👤</div>
+            <div class="tab-label">Profile</div>
+        </div>
+    </div>
+
+    <!-- FLOATING THEME BUTTON -->
+    <button id="floatingThemeBtn" class="floating-theme-btn hidden" onclick="openThemePicker()" title="Change Theme">
+        🎨
+    </button>
+
+    <!-- AUTH OVERLAY (First Screen) -->
+    <div id="authOverlay">
+        <div class="auth-card" id="loginCard">
+            <div class="auth-logo">🌸</div>
+            <h2 class="auth-title">Welcome Back</h2>
+            <div class="input-group">
+                <label>Username</label>
+                <input type="text" id="loginUser" placeholder="Enter username">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" id="loginPass" placeholder="Enter password">
+            </div>
+            <div class="input-group"
+                style="flex-direction: row; align-items: center; gap: 10px; margin-top: 10px; background: #f0f7f9; padding: 12px; border-radius: 10px; border: 1px solid #d0e4ea;">
+                <input type="checkbox" id="loginLocPermission"
+                    style="width: 22px; height: 22px; cursor: pointer; margin: 0;">
+                <label for="loginLocPermission"
+                    style="font-size: 0.85rem; font-weight: 600; cursor: pointer; color: var(--primary-color); text-align: left;">I
+                    allow Megumi to access my live location for routing</label>
+            </div>
+            <button class="btn-post" onclick="handleLogin()" style="margin-top: 1.5rem;">Log In</button>
+            <p style="margin-top: 1rem; font-size: 0.9rem;">
+                New here? <a href="#" onclick="toggleAuth('signup')" style="color: var(--primary-color);">Create
+                    Account</a>
+            </p>
+        </div>
+
+        <div class="auth-card hidden" id="signupCard">
+            <div class="auth-logo">🌸</div>
+            <h2 class="auth-title">Join Community</h2>
+            <div class="input-group">
+                <label>Choose Username</label>
+                <input type="text" id="signupUser" placeholder="e.g. KindnessHero">
+            </div>
+            <div class="input-group">
+                <label>Email or Mobile Number</label>
+                <input type="text" id="signupContact" placeholder="e.g. hero@email.com or +123456789">
+            </div>
+            <div class="input-group">
+                <label>Create Password</label>
+                <input type="password" id="signupPass" placeholder="e.g. secret123">
+            </div>
+            <div class="input-group"
+                style="flex-direction: row; align-items: center; gap: 10px; margin-top: 10px; background: #f0f7f9; padding: 12px; border-radius: 10px; border: 1px solid #d0e4ea;">
+                <input type="checkbox" id="signupLocPermission"
+                    style="width: 22px; height: 22px; cursor: pointer; margin: 0;">
+                <label for="signupLocPermission"
+                    style="font-size: 0.85rem; font-weight: 600; cursor: pointer; color: var(--primary-color); text-align: left;">I
+                    allow Megumi to access my live location for routing</label>
+            </div>
+            <button class="btn-post" onclick="verifyAndSignup()" style="margin-top: 1.5rem;">Sign Up</button>
+            <p style="margin-top: 1rem; font-size: 0.9rem;">
+                Already have an account? <a href="#" onclick="toggleAuth('login')"
+                    style="color: var(--primary-color);">Log In</a>
+            </p>
+        </div>
+
+        <div class="auth-card hidden" id="otpCard">
+            <div class="auth-logo">🌸</div>
+            <h2 class="auth-title">Verify Account</h2>
+            <p style="margin-bottom: 20px; font-size: 0.9rem; color: #666;">We've sent a 6-digit verification code to
+                <span id="displayContact" style="font-weight: 700; color: var(--primary-color);"></span>. Please check
+                your messages/email.
+            </p>
+            <div class="input-group">
+                <label>Enter 6-Digit OTP</label>
+                <input type="text" id="otpInput" placeholder="Enter code" maxlength="6"
+                    style="text-align: center; font-size: 1.5rem; letter-spacing: 5px; font-weight: 700;">
+            </div>
+            <button class="btn-post" onclick="verifyAndSignup()" style="margin-top: 1.5rem;">Verify & Create
+                Account</button>
+            <p style="margin-top: 1rem; font-size: 0.9rem;">
+                Didn't get the code? <a href="#" onclick="handleSignup()"
+                    style="color: var(--primary-color);">Resend</a>
+            </p>
+            <p style="margin-top: 1rem; font-size: 0.9rem;">
+                Wrong info? <a href="#" onclick="toggleAuth('signup')" style="color: var(--primary-color);">Go Back</a>
+            </p>
+        </div>
+    </div>
+
+    <div class="main-container hidden" id="appContent">
+
+        <!-- FEED VIEW -->
+        <div id="feedView">
+            <section class="demo-section" id="demo">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h2 style="margin: 0;">🎉 Real-Time Help Feed</h2>
+                </div>
+                <div class="demo-container">
+                    <!-- Feed Column -->
+                    <div>
+                        <h3 style="margin-bottom: 1rem; color: var(--text-primary);">📱 Local Help Feed</h3>
+                        <div class="demo-feed" id="feedContainer">
+                            <div class="empty-feed-message" id="emptyMessage">
+                                ⏳ Waiting for posts from your community...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form Column -->
+                    <div class="form-section">
+                        <h3>✍️ Post Your Need</h3>
+                        <div class="success-message" id="successMsg">✅ Your post has been shared! Friends will see it
+                            instantly.</div>
+
+                        <div class="input-group">
+                            <label for="needTitle">What do you need help with?</label>
+                            <input type="text" id="needTitle" placeholder="e.g., Help moving a couch" value="">
+                        </div>
+
+                        <div class="input-group">
+                            <label for="needDesc">Tell us more (optional)</label>
+                            <textarea id="needDesc" placeholder="Provide more context..."></textarea>
+                        </div>
+
+                        <button class="btn-post" onclick="postNeed()">📤 Post Your Need</button>
+
+                        <p
+                            style="font-size: 0.85rem; color: var(--text-secondary); text-align: center; margin-top: 1rem;">
+                            🔒 100% Anonymous • 📡 Real-time Syncing • 🌍 Community-Driven
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- RADAR VIEW -->
+        <div id="radarView" class="hidden">
+            <section class="demo-section">
+                <div style="text-align: center; margin-bottom: 2rem;">
+                    <h2 style="font-size: 2rem; margin-bottom: 10px;">📡 Kindness Radar</h2>
+                    <p style="color: var(--text-secondary);">See neighbors who are currently active and ready to help
+                        nearby.</p>
+                </div>
+
+                <div class="radar-section" style="max-width: 600px; margin: 0 auto;">
+                    <div class="radar-status">🛰️ Live Scanning Active</div>
+                    <div class="radar-container" id="radarScreen">
+                        <div class="radar-grid"></div>
+                        <div class="radar-sweep"></div>
+                        <div class="radar-me-dot"></div>
+                        <!-- User dots injected here -->
+                    </div>
+                    <div class="radar-count">
+                        <span id="nearbyCount" style="font-weight: 800; color: var(--primary-color);">0</span> Neighbors
+                        within <span id="radiusDisplay">1km</span>
+                    </div>
+
+                    <!-- Radius Slider -->
+                    <div
+                        style="width: 100%; max-width: 300px; margin-top: 1.5rem; display: flex; flex-direction: column; gap: 10px;">
+                        <div
+                            style="display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">
+                            <span>10 ft</span>
+                            <span>Range</span>
+                            <span>1 km</span>
+                        </div>
+                        <input type="range" id="radarRadiusSlider" min="3" max="1000" value="1000"
+                            style="width: 100%; cursor: pointer; accent-color: var(--primary-color);">
+                    </div>
+
+                    <div
+                        style="margin-top: 1rem; font-size: 0.85rem; color: var(--text-secondary); display: flex; gap: 15px;">
+                        <span style="display: flex; align-items: center; gap: 5px;">
+                            <div style="width: 10px; height: 10px; background: #FF6B6B; border-radius: 50%;"></div> You
+                        </span>
+                        <span style="display: flex; align-items: center; gap: 5px;">
+                            <div
+                                style="width: 10px; height: 10px; background: var(--primary-color); border-radius: 50%;">
+                            </div> Active Neighbor
+                        </span>
+                    </div>
+                </div>
+
+                <div
+                    style="text-align: center; margin-top: 3rem; background: var(--neutral-light); padding: 2rem; border-radius: var(--radius); border: 1px solid var(--border-color);">
+                    <h3 style="color: var(--primary-color); margin-bottom: 1rem;">How it works</h3>
+                    <p
+                        style="font-size: 0.95rem; line-height: 1.6; color: var(--text-primary); max-width: 500px; margin: 0 auto;">
+                        The radar detects other community members within a 1km radius of your current location.
+                        Being visible on the radar means neighbors know there is someone nearby to support them!
+                    </p>
+                </div>
+            </section>
+        </div>
+
+        <!-- PROFILE VIEW -->
+        <div id="profileView" class="hidden">
+            <div class="profile-header">
+                <div class="profile-avatar" id="profileAvatar">U</div>
+                <h2 class="profile-name" id="profileNameDisplay" style="margin-bottom: 0.5rem;">User</h2>
+                <div id="profileBioDisplay"
+                    style="margin-bottom: 2rem; opacity: 0.9; max-width: 600px; margin-left: auto; margin-right: auto; color: white;">
+                </div>
+
+                <button id="btnEditProfile" onclick="openEditProfile()"
+                    style="background: rgba(255, 255, 255, 0.25); border: 2px solid rgba(255,255,255,0.8); color: white; padding: 0.8rem 2rem; border-radius: 30px; cursor: pointer; font-size: 1rem; font-weight: 700; margin-bottom: 2rem; backdrop-filter: blur(5px); transition: all 0.3s ease; box-shadow: 0 5px 20px rgba(0,0,0,0.2); position: relative; z-index: 10;">
+                    ✏️ Edit Profile
+                </button>
+
+                <div class="profile-stats">
+                    <div class="stat-box">
+                        <div class="count" id="statPosts">0</div>
+                        <div class="label">My Posts</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="count" id="statHelps">0</div>
+                        <div class="label">People Helped</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="count" id="statScore">0</div>
+                        <div class="label">Empathy Coins</div>
+                    </div>
+                </div>
+            </div>
+
+            <section class="demo-section">
+                <h3>My Activity</h3>
+                <div id="myActivityFeed" class="demo-feed"
+                    style="border: 1px solid var(--border-color); background: var(--neutral-bg);">
+                    <p style="text-align: center; color: var(--text-secondary);">No activity yet.</p>
+                </div>
+
+                <div
+                    style="margin-top: 3rem; text-align: center; border-top: 1px solid var(--border-color); padding-top: 2rem;">
+                    <button onclick="logout()"
+                        style="background: #FFF0F0; color: #FF6B6B; border: 1px solid #FFCDCD; padding: 0.8rem 2rem; border-radius: 8px; font-weight: 600; cursor: pointer;">🚪
+                        Sign Out</button>
+                </div>
+        </div>
+        </section>
+    </div>
+
+    </div>
+
+    <div id="editProfileModal" class="hidden"
+        style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 9999; align-items: center; justify-content: center;">
+        <div
+            style="background: white; padding: 2rem; border-radius: 20px; width: 90%; max-width: 450px; position: relative; max-height: 90vh; overflow-y: auto;">
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3 style="margin: 0; font-size: 1.5rem;">Edit Profile</h3>
+                <button onclick="closeEditProfile()"
+                    style="background: none; border: none; font-size: 1.5rem; cursor: pointer; padding: 0;">&times;</button>
+            </div>
+
+            <!-- Avatar Section -->
+            <div
+                style="text-align: center; margin-bottom: 2rem; background: #f8f9fa; padding: 1.5rem; border-radius: 15px;">
+                <div id="previewAvatar"
+                    style="width: 100px; height: 100px; background: #eee; border-radius: 50%; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center; font-size: 3rem; overflow: hidden; background-size: cover; background-position: center; border: 4px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                    🐶
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1rem;">
+                    <!-- Animals -->
+                    <div onclick="selectAvatar('🐶', '#FF9AA2')" class="avatar-option"
+                        style="font-size: 2rem; cursor: pointer; padding: 5px; border-radius: 10px; border: 2px solid transparent;">
+                        🐶</div>
+                    <div onclick="selectAvatar('🐱', '#FFB7B2')" class="avatar-option"
+                        style="font-size: 2rem; cursor: pointer; padding: 5px; border-radius: 10px; border: 2px solid transparent;">
+                        🐱</div>
+                    <div onclick="selectAvatar('🐼', '#FFDAC1')" class="avatar-option"
+                        style="font-size: 2rem; cursor: pointer; padding: 5px; border-radius: 10px; border: 2px solid transparent;">
+                        🐼</div>
+                    <div onclick="selectAvatar('🦊', '#E2F0CB')" class="avatar-option"
+                        style="font-size: 2rem; cursor: pointer; padding: 5px; border-radius: 10px; border: 2px solid transparent;">
+                        🦊</div>
+                    <!-- Colors -->
+                    <div onclick="selectAvatar('👤', '#FF4D94')" class="avatar-option"
+                        style="width: 100%; height: 35px; background: #FF4D94; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
+                    </div>
+                    <div onclick="selectAvatar('👤', '#FF85B3')" class="avatar-option"
+                        style="width: 100%; height: 35px; background: #FF85B3; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
+                    </div>
+                    <div onclick="selectAvatar('👤', '#FFB7C5')" class="avatar-option"
+                        style="width: 100%; height: 35px; background: #FFB7C5; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
+                    </div>
+                    <div onclick="selectAvatar('👤', '#FFD1DC')" class="avatar-option"
+                        style="width: 100%; height: 35px; background: #FFD1DC; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 10px; justify-content: center;">
+                    <label class="btn-post"
+                        style="padding: 0.5rem 1rem; width: auto; font-size: 0.9rem; margin: 0; display: inline-block;">
+                        📁 Upload Photo
+                        <input type="file" id="editAvatarFile" accept="image/*" style="display: none;"
+                            onchange="handleFileSelect(this)">
+                    </label>
+                </div>
+            </div>
+
+            <div class="input-group" style="margin-bottom: 1rem;">
+                <label>Display Name</label>
+                <input type="text" id="editDisplayName" placeholder="Your Name"
+                    style="padding: 12px; border-radius: 8px; border: 2px solid #eee; width: 100%;">
+            </div>
+
+            <div class="input-group" style="margin-bottom: 1.5rem;">
+                <label>Physical Description & Bio</label>
+                <textarea id="editAboutMe" placeholder="E.g. Red jacket, blue jeans. Helps us find you!"
+                    style="min-height: 80px; padding: 12px; border-radius: 8px; border: 2px solid #eee; width: 100%;"></textarea>
+            </div>
+
+            <input type="hidden" id="editAvatarColor">
+            <input type="hidden" id="editAvatarEmoji">
+            <input type="hidden" id="editAvatarImageBase64">
+
+            <button onclick="saveProfile()" class="btn-post">Save Changes</button>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2025 Megumi. Connecting communities through anonymous kindness.</p>
+    </footer>
+
+    <!-- Map Modal -->
+    <!-- Proximity Alert Overlay -->
+    <div id="proximityAlert">
+        <div class="proximity-icon">🔔</div>
+        <h2 style="font-size: 2.5rem; margin-bottom: 10px;">Neighbor Nearby!</h2>
+        <p style="font-size: 1.2rem; opacity: 0.9;">You are within 3 meters. Look for your neighbor!</p>
+        <button class="btn-stop-ring" onclick="stopProximityRing()">Stop Ringing</button>
+    </div>
+
+    <!-- Hidden audio element for ringtone -->
+    <audio id="lkRingtone" loop>
+        <source src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- MAP MODAL -->
+    <div id="mapModal">
+        <div class="map-container">
+            <button class="map-close" onclick="closeMap()">&times;</button>
+            <div id="map" style="width: 100%; height: 100%;"></div>
+        </div>
+    </div>
+
+    <!-- THEME PICKER MODAL -->
+    <div id="themePickerModal" class="theme-picker-modal">
+        <div class="theme-picker-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3 style="margin: 0;">🎨 Choose Your Aesthetic</h3>
+                <button onclick="closeThemePicker()"
+                    style="background: none; border: none; font-size: 1.5rem; cursor: pointer;">&times;</button>
+            </div>
+
+            <div class="theme-option" onclick="setTheme('sakura')" data-theme="sakura">
+                <div class="theme-swatch" style="background: linear-gradient(135deg, #FF4D94 0%, #FF85B3 100%);"></div>
+                <div class="theme-info">
+                    <h4>🌸 Sakura</h4>
+                    <p>Cherry blossom pink aesthetic</p>
+                </div>
+            </div>
+
+            <div class="theme-option" onclick="setTheme('ocean')" data-theme="ocean">
+                <div class="theme-swatch" style="background: linear-gradient(135deg, #0891B2 0%, #22D3EE 100%);"></div>
+                <div class="theme-info">
+                    <h4>🌊 Ocean</h4>
+                    <p>Calm ocean blue vibes</p>
+                </div>
+            </div>
+
+            <div class="theme-option" onclick="setTheme('forest')" data-theme="forest">
+                <div class="theme-swatch" style="background: linear-gradient(135deg, #059669 0%, #34D399 100%);"></div>
+                <div class="theme-info">
+                    <h4>🌲 Forest</h4>
+                    <p>Nature-inspired green tones</p>
+                </div>
+            </div>
+
+            <div class="theme-option" onclick="setTheme('sunset')" data-theme="sunset">
+                <div class="theme-swatch" style="background: linear-gradient(135deg, #EA580C 0%, #FB923C 100%);"></div>
+                <div class="theme-info">
+                    <h4>🌅 Sunset</h4>
+                    <p>Warm orange & amber glow</p>
+                </div>
+            </div>
+
+            <div class="theme-option" onclick="setTheme('lavender')" data-theme="lavender">
+                <div class="theme-swatch" style="background: linear-gradient(135deg, #7C3AED 0%, #A78BFA 100%);"></div>
+                <div class="theme-info">
+                    <h4>💜 Lavender</h4>
+                    <p>Soft purple dreamscape</p>
+                </div>
+            </div>
+
+            <!-- Font Color Section -->
+            <div class="font-color-section">
+                <h4>🎨 Font Color</h4>
+                <div class="font-color-grid">
+                    <div class="font-color-option" onclick="setFontColor('#1A1A1A')" data-color="#1A1A1A"
+                        style="background: #1A1A1A; color: white;" title="Classic Black">Aa</div>
+                    <div class="font-color-option" onclick="setFontColor('#2D3748')" data-color="#2D3748"
+                        style="background: #2D3748; color: white;" title="Slate">Aa</div>
+                    <div class="font-color-option" onclick="setFontColor('#1E3A5F')" data-color="#1E3A5F"
+                        style="background: #1E3A5F; color: white;" title="Navy">Aa</div>
+                    <div class="font-color-option" onclick="setFontColor('#2C5530')" data-color="#2C5530"
+                        style="background: #2C5530; color: white;" title="Forest">Aa</div>
+                    <div class="font-color-option" onclick="setFontColor('#5B2C6F')" data-color="#5B2C6F"
+                        style="background: #5B2C6F; color: white;" title="Purple">Aa</div>
+                    <div class="font-color-option" onclick="setFontColor('#6B3A3A')" data-color="#6B3A3A"
+                        style="background: #6B3A3A; color: white;" title="Burgundy">Aa</div>
+                    <div class="font-color-option" onclick="setFontColor('#8B4513')" data-color="#8B4513"
+                        style="background: #8B4513; color: white;" title="Brown">Aa</div>
+                    <div class="font-color-option" onclick="setFontColor('#4A5568')" data-color="#4A5568"
+                        style="background: #4A5568; color: white;" title="Cool Gray">Aa</div>
+                    <div class="font-color-option" onclick="setFontColor('#C53030')" data-color="#C53030"
+                        style="background: #C53030; color: white;" title="Red">Aa</div>
+                    <div class="font-color-option" onclick="setFontColor('#2B6CB0')" data-color="#2B6CB0"
+                        style="background: #2B6CB0; color: white;" title="Blue">Aa</div>
+                </div>
+                <div class="custom-color-row">
+                    <input type="color" id="customFontColor" class="custom-color-input" value="#1A1A1A"
+                        onchange="setFontColor(this.value)" title="Pick custom color">
+                    <span style="font-size: 0.85rem; color: var(--text-secondary);">Custom color</span>
+                    <button class="reset-font-color" onclick="resetFontColor()">↺ Reset</button>
+                </div>
+                <div class="font-preview">
+                    <div class="font-preview-heading" id="fontPreviewHeading">Preview Heading</div>
+                    <div class="font-preview-body" id="fontPreviewBody">This is how your text will look</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== WEBSOCKET CONNECTION ====================
+        let ws = null;
+        let userId = '';
+        let username = '';
+        let displayName = '';
+        let aboutMe = '';
+        let avatarColor = '#FF4D94';
+        let profileImage = null;
+        let avatarEmoji = '';
+
+        let connectionStatus = 'disconnected';
+        let postCount = parseInt(localStorage.getItem('lk_postcount') || '0');
+        let helpGivenCount = parseInt(localStorage.getItem('lk_helpcount') || '0');
+        let empathyCoins = 0; // Will be loaded in completeLogin
+        let seenNotifications = new Set(); // To prevent spam
+        let userLocation = null;
+        let mapMarkers = {}; // Changed to object for named access
+        let activeRouteId = null;
+        let routingRole = null; // 'helper' or 'seeker'
+        let remoteUserLocation = null;
+        let remoteUserProfile = {};
+        let watchPositionId = null;
+        let isRinging = false;
+        let ringDone = false; // To prevent repeat ringing for same encounter
+
+        // Track user location LIVE
+        function initLocation() {
+            if (watchPositionId) navigator.geolocation.clearWatch(watchPositionId);
+
+            if (navigator.geolocation) {
+                watchPositionId = navigator.geolocation.watchPosition(
+                    (position) => {
+                        userLocation = {
+                            lat: position.coords.latitude,
+                            lng: position.coords.longitude
+                        };
+                        console.log('📍 Live location updated:', userLocation);
+
+                        // If we are currently routing, broadcast our new position
+                        if (activeRouteId && ws && ws.readyState === WebSocket.OPEN) {
+                            ws.send(JSON.stringify({
+                                type: 'liveLocationUpdate',
+                                routeId: activeRouteId,
+                                userId: userId,
+                                lat: userLocation.lat,
+                                lng: userLocation.lng
+                            }));
+                        }
+
+                        // Update local map if open
+                        updateMapMarkers();
+                    },
+                    (error) => {
+                        console.log('⚠️ Location error:', error.message);
+                        if (!userLocation) {
+                            userLocation = { lat: 40.7128 + (Math.random() - 0.5) * 0.1, lng: -74.0060 + (Math.random() - 0.5) * 0.1 };
+                        }
+                    },
+                    { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+                );
+            }
+        }
+        initLocation();
+
+        console.log('🚀 App initialized. User ID:', userId);
+
+        // AUTH FUNCTIONS
+        function toggleAuth(type) {
+            hideAuthErrors();
+            document.getElementById('loginCard').classList.add('hidden');
+            document.getElementById('signupCard').classList.add('hidden');
+            document.getElementById('otpCard').classList.add('hidden');
+
+            if (type === 'signup') {
+                document.getElementById('signupCard').classList.remove('hidden');
+            } else if (type === 'otp') {
+                document.getElementById('otpCard').classList.remove('hidden');
+            } else {
+                document.getElementById('loginCard').classList.remove('hidden');
+            }
+        }
+
+        function hideAuthErrors() {
+            document.querySelectorAll('.auth-error').forEach(el => el.style.display = 'none');
+        }
+
+        function showAuthError(cardId, message) {
+            const card = document.getElementById(cardId);
+            let errorEl = card.querySelector('.auth-error');
+            if (!errorEl) {
+                errorEl = document.createElement('div');
+                errorEl.className = 'auth-error';
+                errorEl.style.cssText = 'color: #FF6B6B; background: #FFF0F0; padding: 10px; border-radius: 8px; margin-bottom: 1rem; font-size: 0.9rem; border: 1px solid #FFCDCD; display: flex; align-items: center; justify-content: center; gap: 8px;';
+                card.insertBefore(errorEl, card.querySelector('.input-group'));
+            }
+            errorEl.innerHTML = `⚠️ ${message}`;
+            errorEl.style.display = 'flex';
+        }
+
+        function handleLogin() {
+            const user = document.getElementById('loginUser').value.trim();
+            const pass = document.getElementById('loginPass').value.trim();
+            const locPerm = document.getElementById('loginLocPermission').checked;
+
+            if (!user || !pass) { alert('Please fill in all fields'); return; }
+            if (!locPerm) { alert('You must allow location access to proceed.'); return; }
+
+            initLocation();
+
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'login',
+                    username: user,
+                    password: pass
+                }));
+            } else {
+                alert('Connection not ready. Please wait...');
+            }
+        }
+
+        function handleSignup() {
+            const userBox = document.getElementById('signupUser').value.trim();
+            const contactBox = document.getElementById('signupContact').value.trim();
+            const passBox = document.getElementById('signupPass').value.trim();
+            const locPerm = document.getElementById('signupLocPermission').checked;
+            console.log('OTP:', otpCode);
+
+            if (!userBox || !contactBox || !passBox) { alert('Please fill in all fields'); return; }
+            if (!locPerm) { alert('You must allow location access to proceed.'); return; }
+
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'requestOTP',
+                    contact: contactBox
+                }));
+            } else {
+                alert('Connection not ready. Please wait...');
+            }
+        }
+
+        function verifyAndSignup() {
+            const userBox = document.getElementById('signupUser').value.trim();
+            const contactBox = document.getElementById('signupContact').value.trim();
+            const passBox = document.getElementById('signupPass').value.trim();
+            // const otpCode = document.getElementById('otpInput').value.trim();
+
+            // if (!otpCode) { alert('Please enter the OTP'); return; }
+
+
+            initLocation();
+
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                const newUserId = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+                ws.send(JSON.stringify({
+                    type: 'signup',
+                    username: userBox,
+                    contact: contactBox,
+                    password: passBox,
+                    // otp: otpCode,
+                    userId: newUserId
+                }));
+            }
+        }
+
+        function completeLogin(name, id) {
+            username = name;
+            userId = id;
+
+            // SCOPED Storage: Load specifically for THIS user
+            displayName = localStorage.getItem(`lk_${username}_displayname`) || username;
+            aboutMe = localStorage.getItem(`lk_${username}_aboutme`) || 'Member of Megumi';
+            avatarColor = localStorage.getItem(`lk_${username}_avatarcolor`) || '#FF4D94';
+            profileImage = localStorage.getItem(`lk_${username}_profile_image`) || null;
+            avatarEmoji = localStorage.getItem(`lk_${username}_avatar_emoji`) || '';
+            empathyCoins = parseInt(localStorage.getItem(`lk_${username}_empathycoins`) || '0');
+
+            // Session basics
+            localStorage.setItem('lk_username', username);
+            localStorage.setItem('lk_userid', userId);
+
+            document.getElementById('authOverlay').classList.add('hidden');
+            document.getElementById('mainHeader').classList.remove('hidden');
+            document.getElementById('appContent').classList.remove('hidden');
+            document.getElementById('bottomNav').classList.remove('hidden');
+            document.getElementById('floatingThemeBtn').classList.remove('hidden');
+
+            updateProfileUI();
+        }
+
+        function logout() {
+            localStorage.removeItem('lk_username');
+            localStorage.removeItem('lk_userid');
+            location.reload();
+        }
+
+        function showView(viewName, el) {
+            // Hide all primary views
+            document.getElementById('feedView').classList.add('hidden');
+            document.getElementById('profileView').classList.add('hidden');
+            document.getElementById('radarView').classList.add('hidden');
+
+            // Update tabs
+            const tabs = document.querySelectorAll('.tab-item');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            if (el) {
+                el.classList.add('active');
+            } else {
+                // Fallback for direct calls
+                const index = viewName === 'feed' ? 0 : (viewName === 'radar' ? 1 : 2);
+                if (tabs[index]) tabs[index].classList.add('active');
+            }
+
+            if (viewName === 'profile') {
+                document.getElementById('profileView').classList.remove('hidden');
+                updateProfileUI();
+            } else if (viewName === 'radar') {
+                document.getElementById('radarView').classList.remove('hidden');
+                updateRadarUI();
+            } else {
+                document.getElementById('feedView').classList.remove('hidden');
+            }
+        }
+
+        function updateProfileUI() {
+            // Update Headers
+            document.getElementById('profileNameDisplay').textContent = displayName || username;
+
+            const profileAvatarEl = document.getElementById('profileAvatar');
+            const bottomProfileIconEl = document.getElementById('bottomProfileIcon');
+
+            if (profileImage) {
+                profileAvatarEl.style.background = `url(${profileImage}) center/cover no-repeat`;
+                profileAvatarEl.textContent = '';
+                if (bottomProfileIconEl) {
+                    bottomProfileIconEl.style.background = `url(${profileImage}) center/cover no-repeat`;
+                    bottomProfileIconEl.style.width = '24px';
+                    bottomProfileIconEl.style.height = '24px';
+                    bottomProfileIconEl.style.borderRadius = '50%';
+                    bottomProfileIconEl.textContent = '';
+                }
+            } else {
+                profileAvatarEl.style.background = avatarColor;
+                profileAvatarEl.textContent = avatarEmoji || (displayName || username).charAt(0).toUpperCase();
+                if (bottomProfileIconEl) {
+                    bottomProfileIconEl.style.background = 'none';
+                    bottomProfileIconEl.textContent = avatarEmoji || '👤';
+                }
+            }
+
+            // Update Bio
+            document.getElementById('profileBioDisplay').textContent = aboutMe;
+
+            // Update Stats
+            document.getElementById('statPosts').textContent = postCount;
+            document.getElementById('statHelps').textContent = helpGivenCount;
+            document.getElementById('statScore').textContent = empathyCoins;
+        }
+
+
+
+        // Edit Profile Functions
+        function openEditProfile() {
+            // Reset modal state
+            document.getElementById('editDisplayName').value = displayName || '';
+            document.getElementById('editAboutMe').value = aboutMe || '';
+            document.getElementById('editAvatarImageBase64').value = profileImage || '';
+            document.getElementById('editAvatarColor').value = avatarColor || '#FF4D94';
+            document.getElementById('editAvatarEmoji').value = avatarEmoji || '';
+            updatePreview();
+
+            // Show modal
+            const modal = document.getElementById('editProfileModal');
+            modal.classList.remove('hidden');
+            modal.style.display = 'flex';
+        }
+
+        function closeEditProfile() {
+            const modal = document.getElementById('editProfileModal');
+            modal.classList.add('hidden');
+            modal.style.display = 'none';
+        }
+
+        function selectAvatar(emoji, color) {
+            document.getElementById('editAvatarEmoji').value = emoji === '👤' ? '' : emoji;
+            document.getElementById('editAvatarColor').value = color;
+            document.getElementById('editAvatarImageBase64').value = ''; // Clear custom image
+            updatePreview();
+        }
+
+        function handleFileSelect(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const base64 = e.target.result;
+                    document.getElementById('editAvatarImageBase64').value = base64;
+                    document.getElementById('editAvatarEmoji').value = '';
+                    updatePreview();
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function updatePreview() {
+            const preview = document.getElementById('previewAvatar');
+            const img = document.getElementById('editAvatarImageBase64').value;
+            const emoji = document.getElementById('editAvatarEmoji').value;
+            const color = document.getElementById('editAvatarColor').value;
+
+            if (img) {
+                preview.style.background = `url(${img}) center/cover no-repeat`;
+                preview.textContent = '';
+                preview.style.border = '4px solid white';
+            } else {
+                preview.style.background = color || '#eee';
+                preview.textContent = emoji || '👤';
+                preview.style.border = '4px solid white';
+            }
+
+            // Highlight active option
+            document.querySelectorAll('.avatar-option').forEach(el => {
+                el.style.border = '2px solid transparent';
+                el.style.transform = 'scale(1)';
+                // Simple matching logic
+                if (el.textContent.includes(emoji) && emoji !== '') {
+                    el.style.border = '2px solid #333';
+                    el.style.transform = 'scale(1.1)';
+                }
+            });
+        }
+
+        function saveProfile() {
+            const newName = document.getElementById('editDisplayName').value.trim();
+            const newBio = document.getElementById('editAboutMe').value.trim();
+            const newColor = document.getElementById('editAvatarColor').value;
+            const newImage = document.getElementById('editAvatarImageBase64').value;
+            const newEmoji = document.getElementById('editAvatarEmoji').value;
+
+            if (!newName) { alert('Name cannot be empty'); return; }
+
+            displayName = newName;
+            aboutMe = newBio;
+            avatarColor = newColor;
+            profileImage = newImage;
+            avatarEmoji = newEmoji;
+
+            // SAVE to user-scoped storage
+            localStorage.setItem(`lk_${username}_displayname`, displayName);
+            localStorage.setItem(`lk_${username}_aboutme`, aboutMe);
+            localStorage.setItem(`lk_${username}_avatarcolor`, avatarColor);
+            localStorage.setItem(`lk_${username}_avatar_emoji`, avatarEmoji);
+
+            if (profileImage) {
+                localStorage.setItem(`lk_${username}_profile_image`, profileImage);
+            } else {
+                localStorage.removeItem(`lk_${username}_profile_image`);
+            }
+
+            updateProfileUI();
+            closeEditProfile();
+        }
+
+
+        // THEME TOGGLE (Dark/Light Mode)
+        function toggleTheme() {
+            const body = document.body;
+            const btn = document.getElementById('darkModeBtn');
+            const isDark = body.classList.toggle('dark-mode');
+
+            if (isDark) {
+                btn.textContent = '☀️';
+                localStorage.setItem('lk_darkmode', 'dark');
+            } else {
+                btn.textContent = '🌙';
+                localStorage.setItem('lk_darkmode', 'light');
+            }
+        }
+
+        // Apply saved dark mode on load
+        if (localStorage.getItem('lk_darkmode') === 'dark') {
+            document.body.classList.add('dark-mode');
+            const btn = document.getElementById('darkModeBtn');
+            if (btn) btn.textContent = '☀️';
+        }
+
+        // AESTHETIC THEME PICKER
+        function openThemePicker() {
+            const modal = document.getElementById('themePickerModal');
+            modal.style.display = 'flex';
+            updateThemePickerUI();
+        }
+
+        function closeThemePicker() {
+            document.getElementById('themePickerModal').style.display = 'none';
+        }
+
+        function updateThemePickerUI() {
+            const currentTheme = localStorage.getItem('lk_aesthetic') || 'sakura';
+            document.querySelectorAll('.theme-option').forEach(opt => {
+                opt.classList.remove('active');
+                if (opt.dataset.theme === currentTheme) {
+                    opt.classList.add('active');
+                }
+            });
+
+            // Update font color UI
+            const savedFontColor = localStorage.getItem('lk_fontcolor');
+            updateFontColorUI(savedFontColor);
+            updateFontPreview(savedFontColor, localStorage.getItem('lk_fontcolor_secondary'));
+        }
+
+        function setTheme(themeName) {
+            const body = document.body;
+
+            // Remove all theme classes
+            body.classList.remove('theme-ocean', 'theme-forest', 'theme-sunset', 'theme-lavender');
+
+            // Apply new theme (sakura is default, no class needed)
+            if (themeName !== 'sakura') {
+                body.classList.add(`theme-${themeName}`);
+            }
+
+            // Save preference
+            localStorage.setItem('lk_aesthetic', themeName);
+
+            // Update UI
+            updateThemePickerUI();
+
+            // Close modal after short delay for visual feedback
+            setTimeout(() => {
+                closeThemePicker();
+            }, 300);
+        }
+
+        // Apply saved aesthetic theme on load
+        (function applyAestheticTheme() {
+            const savedTheme = localStorage.getItem('lk_aesthetic') || 'sakura';
+            if (savedTheme !== 'sakura') {
+                document.body.classList.add(`theme-${savedTheme}`);
+            }
+        })();
+
+        // FONT COLOR FUNCTIONS
+        function setFontColor(color) {
+            // Calculate secondary color (slightly lighter/muted version)
+            const secondaryColor = lightenColor(color, 40);
+
+            // Apply custom font color
+            document.body.setAttribute('data-custom-font-color', 'true');
+            document.body.style.setProperty('--custom-text-primary', color);
+            document.body.style.setProperty('--custom-text-secondary', secondaryColor);
+
+            // Save to localStorage
+            localStorage.setItem('lk_fontcolor', color);
+            localStorage.setItem('lk_fontcolor_secondary', secondaryColor);
+
+            // Update UI
+            updateFontColorUI(color);
+            updateFontPreview(color, secondaryColor);
+        }
+
+        function resetFontColor() {
+            // Remove custom font color
+            document.body.removeAttribute('data-custom-font-color');
+            document.body.style.removeProperty('--custom-text-primary');
+            document.body.style.removeProperty('--custom-text-secondary');
+
+            // Clear from localStorage
+            localStorage.removeItem('lk_fontcolor');
+            localStorage.removeItem('lk_fontcolor_secondary');
+
+            // Update UI
+            updateFontColorUI(null);
+            updateFontPreview(null, null);
+        }
+
+        function updateFontColorUI(activeColor) {
+            document.querySelectorAll('.font-color-option').forEach(opt => {
+                opt.classList.remove('active');
+                if (activeColor && opt.dataset.color === activeColor) {
+                    opt.classList.add('active');
+                }
+            });
+
+            // Update custom color input
+            const customInput = document.getElementById('customFontColor');
+            if (customInput && activeColor) {
+                customInput.value = activeColor;
+            }
+        }
+
+        function updateFontPreview(primary, secondary) {
+            const heading = document.getElementById('fontPreviewHeading');
+            const body = document.getElementById('fontPreviewBody');
+
+            if (heading && body) {
+                if (primary) {
+                    heading.style.color = primary;
+                    body.style.color = secondary || lightenColor(primary, 40);
+                } else {
+                    heading.style.color = 'var(--text-primary)';
+                    body.style.color = 'var(--text-secondary)';
+                }
+            }
+        }
+
+        function lightenColor(hex, percent) {
+            // Convert hex to RGB
+            let r = parseInt(hex.slice(1, 3), 16);
+            let g = parseInt(hex.slice(3, 5), 16);
+            let b = parseInt(hex.slice(5, 7), 16);
+
+            // Lighten
+            r = Math.min(255, Math.floor(r + (255 - r) * (percent / 100)));
+            g = Math.min(255, Math.floor(g + (255 - g) * (percent / 100)));
+            b = Math.min(255, Math.floor(b + (255 - b) * (percent / 100)));
+
+            // Convert back to hex
+            return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
+        }
+
+        // Apply saved font color on load
+        (function applySavedFontColor() {
+            const savedColor = localStorage.getItem('lk_fontcolor');
+            const savedSecondary = localStorage.getItem('lk_fontcolor_secondary');
+
+            if (savedColor) {
+                document.body.setAttribute('data-custom-font-color', 'true');
+                document.body.style.setProperty('--custom-text-primary', savedColor);
+                document.body.style.setProperty('--custom-text-secondary', savedSecondary || lightenColor(savedColor, 40));
+            }
+        })();
+
+        console.log('🚀 App initialized. User ID:', userId);
+
+        function initConnection() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const host = window.location.hostname;
+            const port = 8080;
+
+            const wsUrl = `${protocol}//${host}:${port}`;
+            console.log(`🔗 Attempting to connect to: ${wsUrl}`);
+
+            try {
+                ws = new WebSocket(wsUrl);
+
+                ws.onopen = function () {
+                    console.log('✅ CONNECTED TO WEBSOCKET SERVER!');
+                    connectionStatus = 'connected';
+                    updateConnectionIndicator();
+                    if (typeof startAutoSync === 'function') {
+                        startAutoSync();
+                    }
+                    startRadarPings(); // Start broadcasting presence
+                };
+
+                ws.onmessage = function (event) {
+                    console.log('📨 RAW MESSAGE RECEIVED:', event.data);
+
+                    try {
+                        const data = JSON.parse(event.data);
+                        console.log('📨 PARSED MESSAGE:', data);
+
+                        // Handle different message types
+                        if (data.type === 'newPost') {
+                            console.log('✅ NEW POST DETECTED:', data.post.title);
+                            addPostToFeed(data.post, true);
+
+                            // Show notification if it's from someone else
+                            if (data.post.userId !== userId) {
+                                const author = data.post.authorName || 'A Neighbor';
+                                showNotification(`🆕 ${author} needs help: ${data.post.title}`, 'post_' + data.post.id);
+                            }
+                        }
+                        else if (data.type === 'loginSuccess') {
+                            completeLogin(data.username, data.userId);
+                        }
+                        else if (data.type === 'loginFailed') {
+                            showAuthError('loginCard', data.message);
+                        }
+                        else if (data.type === 'signupSuccess') {
+                            completeLogin(data.username, data.userId);
+                        }
+                        else if (data.type === 'otpSent') {
+                            document.getElementById('displayContact').textContent = data.contact;
+                            toggleAuth('otp');
+                        }
+                        else if (data.type === 'signupFailed') {
+                            showAuthError('signupCard', data.message);
+                            showAuthError('otpCard', data.message);
+                        }
+                        else if (data.type === 'helpIndicated') {
+                            console.log('✅ HELP INDICATED:', data.postId);
+                            updateHelpCount(data.postId);
+
+                            // Check if this is MY post
+                            const postItem = document.querySelector(`[data-post-id="${data.postId}"]`);
+                            if (postItem && postItem.dataset.authorId === userId) {
+                                const helperName = data.helperName || 'Someone';
+                                showFavourNotification(`${helperName} offered to help! Was your favour accomplished?`, data.userId, data.postId);
+                            }
+                        }
+                        else if (data.type === 'favourConfirmed') {
+                            // If I am the helper, I get a coin!
+                            if (data.helperId === userId) {
+                                empathyCoins++;
+                                localStorage.setItem(`lk_${username}_empathycoins`, empathyCoins);
+                                updateProfileUI();
+                                showNotification(`✨ You received 1 Empathy Coin from ${data.receiverName}!`);
+                            }
+                        }
+                        else if (data.type === 'helperComing') {
+                            // Receiver sees this
+                            if (data.receiverId === userId) {
+                                showArrivalNotification(`${data.helperName} is heading your way!`, data.helperId, data.postId, {
+                                    name: data.helperName,
+                                    avatarColor: data.avatarColor,
+                                    avatarEmoji: data.avatarEmoji,
+                                    profileImage: data.profileImage
+                                });
+                            }
+                        }
+                        else if (data.type === 'liveLocationUpdate') {
+                            // Update remote marker if we're on the map
+                            if (data.routeId === activeRouteId && data.userId !== userId) {
+                                remoteUserLocation = { lat: data.lat, lng: data.lng };
+                                updateMapMarkers();
+                                checkProximity();
+                            }
+                        }
+                        else if (data.type === 'radarPing') {
+                            handleRadarPing(data);
+                        }
+                        else if (data.type === 'triggerRing') {
+                            if (data.routeId === activeRouteId && !isRinging && !ringDone) {
+                                startProximityRing(false); // don't broadcast back
+                            }
+                        }
+                        else if (data.type === 'stopRing') {
+                            if (data.routeId === activeRouteId) {
+                                stopProximityRing(false); // don't broadcast back
+                            }
+                        }
+                        else if (data.type === 'welcome') {
+                            console.log('✅ WELCOME MESSAGE:', data);
+                        }
+                        else {
+                            console.log('⚠️ Unknown message type:', data.type);
+                        }
+                    } catch (e) {
+                        console.log('❌ Error parsing message:', e.message);
+                        console.log('Raw data:', event.data);
+                    }
+                };
+
+                ws.onerror = function (error) {
+                    console.log('❌ WebSocket error:', error);
+                    connectionStatus = 'error';
+                    updateConnectionIndicator();
+                };
+
+                ws.onclose = function () {
+                    console.log('⚠️ WebSocket disconnected');
+                    connectionStatus = 'disconnected';
+                    updateConnectionIndicator();
+                    // Try to reconnect after 3 seconds
+                    setTimeout(initConnection, 3000);
+                };
+
+            } catch (e) {
+                console.log('❌ Failed to create WebSocket:', e.message);
+                connectionStatus = 'demo';
+                updateConnectionIndicator();
+            }
+        }
+
+        // Update connection indicator
+        function updateConnectionIndicator() {
+            let indicator = document.getElementById('connectionIndicator');
+            if (!indicator) {
+                indicator = document.createElement('div');
+                indicator.id = 'connectionIndicator';
+                indicator.style.cssText = `
+                    position: fixed;
+                    top: 15px;
+                    right: 15px;
+                    width: 12px;
+                    height: 12px;
+                    border-radius: 50%;
+                    z-index: 1000;
+                    box-shadow: 0 0 10px rgba(0,0,0,0.2);
+                    border: 2px solid white;
+                    cursor: help;
+                `;
+                document.body.appendChild(indicator);
+            }
+
+            if (connectionStatus === 'connected') {
+                indicator.title = '🟢 Connected to Friends';
+                indicator.style.background = '#4CAF50';
+                indicator.style.boxShadow = '0 0 10px #4CAF50';
+            } else if (connectionStatus === 'error') {
+                indicator.title = '🔴 Connection Error';
+                indicator.style.background = '#FF6B6B';
+                indicator.style.boxShadow = '0 0 10px #FF6B6B';
+            } else if (connectionStatus === 'disconnected') {
+                indicator.title = '🟡 Connecting...';
+                indicator.style.background = '#FFA500';
+                indicator.style.boxShadow = '0 0 10px #FFA500';
+            } else {
+                indicator.title = '⚪ Demo Mode';
+                indicator.style.background = '#999999';
+                indicator.style.boxShadow = 'none';
+            }
+        }
+
+        // Add post to feed
+        function addPostToFeed(post, fromNetwork = false) {
+            console.log('📍 Adding post to feed:', post.title);
+
+            // CHECK FOR DUPLICATES / UPDATE EXISTING
+            const existingPost = document.querySelector(`[data-post-id="${post.id}"]`);
+            if (existingPost) {
+                // Just update the help count if it changed
+                const helpCountSpan = existingPost.querySelector('.help-count');
+                if (helpCountSpan) {
+                    helpCountSpan.textContent = post.helpCount || 0;
+                }
+                return; // Stop here to avoid duplication
+            }
+
+            // Remove empty message if it exists
+            const emptyMsg = document.getElementById('emptyMessage');
+            if (emptyMsg) {
+                emptyMsg.style.display = 'none';
+            }
+
+            const newPost = document.createElement('div');
+            newPost.className = 'post-item';
+            newPost.dataset.postId = post.id;
+            newPost.dataset.authorId = post.userId;
+
+            const labelText = fromNetwork ? '📡 From Friend' : '📝 Your Post';
+            const labelStyle = fromNetwork ? 'color: var(--primary-color); font-weight: 600;' : 'color: #666;';
+
+            // Profile info handling
+            const authorName = post.authorName || 'Unknown User';
+            let avatarHtml = '';
+
+            if (post.authorProfileImage) {
+                avatarHtml = `<div style="width: 32px; height: 32px; border-radius: 50%; background: url(${post.authorProfileImage}) center/cover no-repeat; border: 1px solid rgba(0,0,0,0.1);"></div>`;
+            } else {
+                const color = post.authorAvatarColor || '#999';
+                const emoji = post.authorAvatarEmoji || '';
+                const initial = (authorName).charAt(0).toUpperCase();
+                avatarHtml = `<div style="width: 32px; height: 32px; border-radius: 50%; background: ${color}; color: white; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold;">${emoji || initial}</div>`;
+            }
+
+            newPost.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 15px; padding-bottom: 12px; border-bottom: 1px solid #f5f5f5;">
+                    ${avatarHtml}
+                    <div style="display: flex; flex-direction: column; overflow: hidden;">
+                         <span style="font-weight: 700; font-size: 1rem; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(authorName)}</span>
+                         <span style="font-size: 0.75rem; color: var(--primary-color); font-weight: 500; letter-spacing: 0.5px;">COMMUNITY MEMBER</span>
+                    </div>
+                </div>
+
+                <div class="post-header" style="margin-bottom: 10px;">
+                    <span class="post-label" style="background: rgba(45, 122, 143, 0.1); color: var(--primary-color); border: 1px solid rgba(45, 122, 143, 0.2);">Kindness Request</span>
+                    <span style="${labelStyle}; font-size: 0.8rem;">${labelText}</span>
+                </div>
+                <div class="post-content" style="font-size: 1.1rem; line-height: 1.4; margin-bottom: 8px;">${escapeHtml(post.title)}</div>
+                ${post.description ? `<div style="font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 12px; line-height: 1.5;">${escapeHtml(post.description)}</div>` : ''}
+                <div class="post-footer" style="padding-top: 10px; border-top: 1px dashed #eee; margin-top: 10px;">
+                    <span style="background: #f0f9ff; padding: 4px 10px; border-radius: 12px; color: #0369a1;">🤝 <span class="help-count">${post.helpCount || 0}</span> ready to help</span>
+                    <span>🕒 ${post.time}</span>
+                </div>
+                <button class="btn-help" onclick="handleHelp('${post.id}')" style="margin-top: 12px; width: 100%; height: 44px; font-size: 1rem; border-radius: 10px; box-shadow: 0 4px 6px rgba(76, 175, 80, 0.1);">I Can Help This Person</button>
+            `;
+
+            newPost.dataset.lat = post.lat || 0;
+            newPost.dataset.lng = post.lng || 0;
+
+            const feed = document.getElementById('feedContainer');
+            feed.insertBefore(newPost, feed.firstChild);
+
+            console.log('✅ Post added to feed successfully');
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Show Toast Notification
+        function showNotification(message, uniqueId = null) {
+            if (uniqueId && seenNotifications.has(uniqueId)) {
+                return; // Already showed this
+            }
+            if (uniqueId) seenNotifications.add(uniqueId);
+
+            const toast = document.createElement('div');
+            toast.className = 'toast-notification';
+            toast.innerHTML = `
+                <div style="font-size: 1.5rem;">🔔</div>
+                <div>
+                    <div style="font-weight: 600; margin-bottom: 2px;">New Alert</div>
+                    <div style="font-size: 0.9rem; opacity: 0.9;">${escapeHtml(message)}</div>
+                </div>
+            `;
+
+            document.body.appendChild(toast);
+
+            // Trigger animation
+            requestAnimationFrame(() => {
+                toast.classList.add('show');
+            });
+
+            // Remove after 4 seconds
+            setTimeout(() => {
+                if (document.body.contains(toast)) {
+                    toast.classList.remove('show');
+                    setTimeout(() => toast.remove(), 400);
+                }
+            }, 4000);
+        }
+
+        // Show Interative Notification for favour confirmation
+        function showFavourNotification(message, helperId, postId) {
+            // ONLY show if ringing has occurred (arrival verification)
+            if (!ringDone) {
+                console.log('⏳ Delaying verification until proximity ring...');
+                return;
+            }
+
+            const toast = document.createElement('div');
+            toast.className = 'toast-notification';
+            toast.style.cssText += 'flex-direction: column; align-items: flex-start; gap: 15px; padding: 20px; min-width: 320px;';
+
+            toast.innerHTML = `
+                <div style="display: flex; gap: 15px; align-items: center;">
+                    <div style="font-size: 1.8rem;">🤝</div>
+                    <div>
+                        <div style="font-weight: 700; font-size: 1.1rem; margin-bottom: 4px;">Favour Accomplished?</div>
+                        <div style="font-size: 0.9rem; opacity: 0.9;">${escapeHtml(message)}</div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; width: 100%; margin-top: 5px;">
+                    <button id="btnFavourYes" style="flex: 1.5; background: white; color: var(--primary-color); border: none; padding: 10px; border-radius: 8px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">✅ Yes!</button>
+                    <button id="btnFavourNo" style="flex: 1; background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 10px; border-radius: 8px; font-weight: 600; cursor: pointer;">Not yet</button>
+                </div>
+            `;
+
+            document.body.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.add('show');
+            });
+
+            toast.querySelector('#btnFavourYes').onclick = () => {
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({
+                        type: 'favourConfirmed',
+                        helperId: helperId,
+                        postId: postId,
+                        receiverName: displayName || username
+                    }));
+                }
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 400);
+            };
+
+            toast.querySelector('#btnFavourNo').onclick = () => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 400);
+            };
+
+            // Auto-hide after 15 seconds if ignored
+            setTimeout(() => {
+                if (document.body.contains(toast)) {
+                    toast.classList.remove('show');
+                    setTimeout(() => toast.remove(), 400);
+                }
+            }, 15000);
+        }
+
+        // Show Arrival Notification
+        function showArrivalNotification(message, senderId, postId, senderProfile) {
+            const toast = document.createElement('div');
+            toast.className = 'toast-notification';
+            toast.style.cssText += 'flex-direction: column; align-items: flex-start; gap: 15px; padding: 20px; min-width: 320px; background: var(--gradient-primary);';
+
+            toast.innerHTML = `
+                <div style="display: flex; gap: 15px; align-items: center;">
+                    <div style="font-size: 1.8rem;">🚀</div>
+                    <div>
+                        <div style="font-weight: 700; font-size: 1.1rem; margin-bottom: 4px; color: white;">Helper is En Route!</div>
+                        <div style="font-size: 0.9rem; color: rgba(255,255,255,0.9);">${escapeHtml(message)}</div>
+                    </div>
+                </div>
+                <button id="btnViewEnRouteMap" style="width: 100%; background: white; color: var(--primary-color); border: none; padding: 12px; border-radius: 8px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.2); margin-top: 5px;">📍 View Helper on Map</button>
+            `;
+
+            document.body.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.add('show'));
+
+            toast.querySelector('#btnViewEnRouteMap').onclick = () => {
+                activeRouteId = postId;
+                routingRole = 'seeker';
+                remoteUserProfile = senderProfile;
+                document.getElementById('mapModal').style.display = 'flex';
+
+                // Initialize map with seeker's own location as primary
+                initMap(userLocation.lat, userLocation.lng);
+                toast.remove();
+            };
+
+            setTimeout(() => { if (document.body.contains(toast)) toast.classList.remove('show'); }, 10000);
+        }
+
+        // Post need
+        function postNeed() {
+            const title = document.getElementById('needTitle').value.trim();
+            const desc = document.getElementById('needDesc').value.trim();
+
+            if (!title) {
+                alert('Please describe what you need help with');
+                return;
+            }
+
+            const postId = 'post_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+            const post = {
+                id: postId,
+                userId: userId,
+                title: title,
+                description: desc,
+                type: 'help',
+                distance: 'Just posted',
+                time: 'Just now',
+                helpCount: 0,
+                timestamp: new Date(),
+                authorName: displayName || username,
+                authorAvatarColor: avatarColor,
+                authorAvatarEmoji: avatarEmoji,
+                authorProfileImage: profileImage,
+                lat: userLocation ? userLocation.lat : 0,
+                lng: userLocation ? userLocation.lng : 0
+            };
+
+            console.log('📤 Posting to network:', post.title);
+
+            // Add to local feed first
+            addPostToFeed(post, false);
+
+            // Send to network
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'newPost',
+                    post: post
+                }));
+                console.log('✅ Post sent to network');
+            } else {
+                console.log('⚠️ Not connected to network');
+            }
+
+            // Show success
+            const successMsg = document.getElementById('successMsg');
+            successMsg.classList.add('show');
+            setTimeout(() => {
+                successMsg.classList.remove('show');
+            }, 3000);
+
+            // Clear form
+            document.getElementById('needTitle').value = '';
+            document.getElementById('needDesc').value = '';
+
+            // Update Stats
+            postCount++;
+            localStorage.setItem('lk_postcount', postCount);
+            updateProfileUI();
+
+            // Update My Activity
+            const activityFeed = document.getElementById('myActivityFeed');
+            if (activityFeed) {
+                // Remove placeholder if it exists
+                if (activityFeed.querySelector('p')) {
+                    activityFeed.innerHTML = '';
+                }
+                const activityItem = document.createElement('div');
+                activityItem.className = 'post-item';
+                activityItem.style.borderLeft = '4px solid #4CAF50';
+                activityItem.innerHTML = `
+                    <div style="font-size: 0.8rem; color: #666; margin-bottom: 5px;">You posted a request</div>
+                    <div style="font-weight: 600;">${escapeHtml(post.title)}</div>
+                    <div style="font-size: 0.8rem; color: #999; margin-top: 5px;">${post.time}</div>
+                `;
+                activityFeed.insertBefore(activityItem, activityFeed.firstChild);
+            }
+        }
+
+        // Auto Sync Function (Magic Auto-Refresh)
+        let syncInterval = null;
+        function startAutoSync() {
+            if (syncInterval) clearInterval(syncInterval);
+
+            console.log('🔄 Starting auto-refresh system...');
+            syncInterval = setInterval(() => {
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({ type: 'requestSync' }));
+                }
+            }, 4000); // Check for updates every 4 seconds
+        }
+
+        // Handle help
+        function handleHelp(postId) {
+            console.log('🙌 Helping with post:', postId);
+
+            const postItem = document.querySelector(`[data-post-id="${postId}"]`);
+            if (postItem) {
+                const btnHelp = postItem.querySelector('.btn-help');
+                if (btnHelp) {
+                    btnHelp.style.display = 'none';
+                    const actionGroup = document.createElement('div');
+                    actionGroup.className = 'help-action-buttons';
+                    actionGroup.innerHTML = `
+                        <button class="btn-cancel-help" onclick="cancelHelp('${postId}')">Cancel Help</button>
+                        <button class="btn-view-location" onclick="viewLocation('${postId}')">📍 View Location</button>
+                    `;
+                    postItem.appendChild(actionGroup);
+                }
+            }
+
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'helpIndicated',
+                    postId: postId,
+                    userId: userId,
+                    helperName: displayName || username,
+                    helperAvatarColor: avatarColor,
+                    helperAvatarEmoji: avatarEmoji,
+                    helperProfileImage: profileImage
+                }));
+            }
+
+            // Update Stats
+            helpGivenCount++;
+            localStorage.setItem('lk_helpcount', helpGivenCount);
+            updateProfileUI();
+
+            // Add to My Activity
+            const activityFeed = document.getElementById('myActivityFeed');
+            if (activityFeed) {
+                if (activityFeed.querySelector('p')) {
+                    activityFeed.innerHTML = '';
+                }
+                const activityItem = document.createElement('div');
+                activityItem.className = 'post-item';
+                activityItem.style.borderLeft = '4px solid var(--primary-color)';
+                activityItem.innerHTML = `
+                    <div style="font-size: 0.8rem; color: #666; margin-bottom: 5px;">You offered to help</div>
+                    <div style="font-weight: 600;">Post ID: ${postId.substring(0, 8)}...</div>
+                    <div style="font-size: 0.8rem; color: #999; margin-top: 5px;">Just now</div>
+                `;
+                activityFeed.insertBefore(activityItem, activityFeed.firstChild);
+            }
+        }
+
+        // Update help count
+        function updateHelpCount(postId) {
+            const postItem = document.querySelector(`[data-post-id="${postId}"]`);
+            if (postItem) {
+                const helpCountSpan = postItem.querySelector('.help-count');
+                const currentCount = parseInt(helpCountSpan.textContent || 0);
+                helpCountSpan.textContent = currentCount + 1;
+                console.log('Updated help count for', postId, '→', currentCount + 1);
+            }
+        }
+
+        // Initialize connection when page loads
+        window.addEventListener('load', function () {
+            console.log('🌍 Page loaded');
+            initConnection(); // Always connect to server first
+
+            // Check if login session exists
+            const savedUser = localStorage.getItem('lk_username');
+            const savedId = localStorage.getItem('lk_userid');
+
+            if (savedUser && savedId) {
+                completeLogin(savedUser, savedId);
+            } else {
+                document.getElementById('authOverlay').classList.remove('hidden');
+            }
+        });
+
+        // Cancel help logic
+        function cancelHelp(postId) {
+            const postItem = document.querySelector(`[data-post-id="${postId}"]`);
+            if (postItem) {
+                const actionButtons = postItem.querySelector('.help-action-buttons');
+                if (actionButtons) actionButtons.remove();
+
+                const btnHelp = postItem.querySelector('.btn-help');
+                if (btnHelp) btnHelp.style.display = 'block';
+            }
+            showNotification("Help offer cancelled.");
+        }
+
+        // View location logic
+        function viewLocation(postId) {
+            const postItem = document.querySelector(`[data-post-id="${postId}"]`);
+            if (!postItem) return;
+
+            const postLat = parseFloat(postItem.dataset.lat);
+            const postLng = parseFloat(postItem.dataset.lng);
+            const authorId = postItem.dataset.authorId;
+
+            if (postLat === 0 && postLng === 0) {
+                alert("Location not shared for this post.");
+                return;
+            }
+
+            activeRouteId = postId;
+            routingRole = 'helper';
+            remoteUserLocation = { lat: postLat, lng: postLng };
+
+            // Notification to Seeker
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'helperComing',
+                    postId: postId,
+                    receiverId: authorId,
+                    helperId: userId,
+                    helperName: displayName || username,
+                    avatarColor: avatarColor,
+                    avatarEmoji: avatarEmoji,
+                    profileImage: profileImage
+                }));
+            }
+
+            document.getElementById('mapModal').style.display = 'flex';
+            initMap(postLat, postLng);
+        }
+
+        function getAvatarMarkerHtml(color, emoji, image, label) {
+            let inner = '';
+            if (image) {
+                inner = `<div style="width: 40px; height: 40px; border-radius: 50%; background: url(${image}) center/cover no-repeat; border: 3px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.3);"></div>`;
+            } else {
+                inner = `<div style="width: 40px; height: 40px; border-radius: 50%; background: ${color}; color: white; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; border: 3px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.3); font-weight: bold;">${emoji || label.charAt(0)}</div>`;
+            }
+            return `<div style="position: relative;">
+                ${inner}
+                <div style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); background: white; padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 700; color: #333; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,0.1); border: 1px solid #eee;">${label}</div>
+            </div>`;
+        }
+
+        function updateMapMarkers() {
+            if (!map) return;
+
+            // 1. My Marker
+            if (userLocation) {
+                const myHtml = getAvatarMarkerHtml(avatarColor, avatarEmoji, profileImage, "You");
+                if (!mapMarkers.me) {
+                    const myIcon = L.divIcon({ className: '', html: myHtml, iconSize: [40, 40], iconAnchor: [20, 20] });
+                    mapMarkers.me = L.marker([userLocation.lat, userLocation.lng], { icon: myIcon }).addTo(map);
+                } else {
+                    mapMarkers.me.setLatLng([userLocation.lat, userLocation.lng]);
+                }
+            }
+
+            // 2. Remote Marker
+            if (remoteUserLocation) {
+                const remoteLabel = routingRole === 'helper' ? "Help Seeker" : remoteUserProfile.name || "Helper";
+                const rProfile = routingRole === 'helper' ? {} : remoteUserProfile; // Seeker knows helper profile from msg
+
+                // For seeker role, remoteUserLocation is the helper's live pos. 
+                // For helper role, remoteUserLocation is the seeker's static pos (until seeker sends live update).
+
+                const remoteHtml = getAvatarMarkerHtml(rProfile.avatarColor || '#FF6B6B', rProfile.avatarEmoji || '📍', rProfile.profileImage, remoteLabel);
+                if (!mapMarkers.remote) {
+                    const remoteIcon = L.divIcon({ className: '', html: remoteHtml, iconSize: [40, 40], iconAnchor: [20, 20] });
+                    mapMarkers.remote = L.marker([remoteUserLocation.lat, remoteUserLocation.lng], { icon: remoteIcon }).addTo(map);
+                } else {
+                    mapMarkers.remote.setLatLng([remoteUserLocation.lat, remoteUserLocation.lng]);
+                }
+            }
+
+            // 3. Line
+            if (userLocation && remoteUserLocation) {
+                const points = [[userLocation.lat, userLocation.lng], [remoteUserLocation.lat, remoteUserLocation.lng]];
+                if (!mapMarkers.path) {
+                    mapMarkers.path = L.polyline(points, { color: 'var(--primary-color)', weight: 4, opacity: 0.6, dashArray: '10, 10' }).addTo(map);
+                } else {
+                    mapMarkers.path.setLatLngs(points);
+                }
+            }
+        }
+
+        function initMap(destLat, destLng) {
+            if (map) { map.remove(); }
+            mapMarkers = {};
+
+            map = L.map('map').setView([destLat, destLng], 15);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+
+            updateMapMarkers();
+
+            if (userLocation && remoteUserLocation) {
+                map.fitBounds(L.polyline([[userLocation.lat, userLocation.lng], [remoteUserLocation.lat, remoteUserLocation.lng]]).getBounds(), { padding: [50, 50] });
+            }
+        }
+
+        // RADAR LOGIC
+        let radarUsers = new Map();
+        let currentRadarRadius = 1000; // default 1km in meters
+
+        function startRadarPings() {
+            setInterval(() => {
+                if (ws && ws.readyState === WebSocket.OPEN && userLocation) {
+                    ws.send(JSON.stringify({
+                        type: 'radarPing',
+                        userId: userId,
+                        lat: userLocation.lat,
+                        lng: userLocation.lng,
+                        name: displayName || username,
+                        avatarColor: avatarColor,
+                        avatarEmoji: avatarEmoji
+                    }));
+                }
+            }, 5000);
+        }
+
+        function handleRadarPing(data) {
+            if (data.userId === userId || !userLocation) return;
+
+            const dist = calculateDistance(userLocation.lat, userLocation.lng, data.lat, data.lng);
+
+            // Show if within current radius
+            if (dist <= currentRadarRadius) {
+                radarUsers.set(data.userId, {
+                    ...data,
+                    dist: dist,
+                    lastPing: Date.now()
+                });
+            } else {
+                radarUsers.delete(data.userId);
+            }
+            updateRadarUI();
+        }
+
+        // Handle Slider Update
+        document.addEventListener('input', (e) => {
+            if (e.target.id === 'radarRadiusSlider') {
+                currentRadarRadius = parseInt(e.target.value);
+
+                // Update text display
+                const radiusDisplay = document.getElementById('radiusDisplay');
+                if (radiusDisplay) {
+                    if (currentRadarRadius >= 1000) {
+                        radiusDisplay.textContent = "1km";
+                    } else if (currentRadarRadius <= 3) {
+                        radiusDisplay.textContent = "10ft";
+                    } else {
+                        // Display in meters or converted feet
+                        const ft = Math.round(currentRadarRadius * 3.28084);
+                        radiusDisplay.textContent = ft >= 100 ? `${Math.round(currentRadarRadius)}m` : `${ft}ft`;
+                    }
+                }
+
+                // Re-filter existing users
+                radarUsers.forEach((data, uId) => {
+                    if (data.dist > currentRadarRadius) {
+                        radarUsers.delete(uId);
+                    }
+                });
+
+                updateRadarUI();
+            }
+        });
+
+        function updateRadarUI() {
+            const radarScreen = document.getElementById('radarScreen');
+            if (!radarScreen) return;
+
+            // If we don't have our own location yet, we can't position others relatively
+            if (!userLocation) {
+                radarScreen.querySelectorAll('.radar-user-dot').forEach(el => el.remove());
+                const countEl = document.getElementById('nearbyCount');
+                if (countEl) countEl.textContent = '0';
+                return;
+            }
+
+            const nearbyCountEl = document.getElementById('nearbyCount');
+
+            // Clear existing dots
+            radarScreen.querySelectorAll('.radar-user-dot').forEach(el => el.remove());
+
+            const now = Date.now();
+            let activeCount = 0;
+
+            radarUsers.forEach((data, uId) => {
+                // Remove stale users (30s)
+                if (now - data.lastPing > 30000) {
+                    radarUsers.delete(uId);
+                    return;
+                }
+
+                activeCount++;
+
+                // radius mapping: dist / currentRadarRadius * max_visual_radius(140px)
+                const radius = Math.max(10, (data.dist / currentRadarRadius) * 140);
+
+                // Use coordinates comparison for relative angle
+                const angle = Math.atan2(data.lng - userLocation.lng, data.lat - userLocation.lat);
+
+                const dot = document.createElement('div');
+                dot.className = 'radar-user-dot';
+
+                const x = Math.sin(angle) * radius;
+                const y = -Math.cos(angle) * radius;
+
+                dot.style.top = `calc(50% + ${y}px)`;
+                dot.style.left = `calc(50% + ${x}px)`;
+
+                radarScreen.appendChild(dot);
+            });
+
+            if (nearbyCountEl) nearbyCountEl.textContent = activeCount;
+        }
+
+        function closeMap() {
+            document.getElementById('mapModal').style.display = 'none';
+            activeRouteId = null;
+            routingRole = null;
+            remoteUserLocation = null;
+            stopProximityRing();
+            ringDone = false; // Reset for next encounter
+        }
+
+        // PROXIMITY LOGIC
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371e3; // meters
+            const φ1 = lat1 * Math.PI / 180;
+            const φ2 = lat2 * Math.PI / 180;
+            const Δφ = (lat2 - lat1) * Math.PI / 180;
+            const Δλ = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+                Math.cos(φ1) * Math.cos(φ2) *
+                Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c; // in meters
+        }
+
+        function checkProximity() {
+            if (!activeRouteId || !userLocation || !remoteUserLocation || ringDone || isRinging) return;
+
+            const dist = calculateDistance(userLocation.lat, userLocation.lng, remoteUserLocation.lat, remoteUserLocation.lng);
+            console.log(`📏 Distance to neighbor: ${dist.toFixed(2)}m`);
+
+            if (dist <= 3) {
+                console.log('🎯 Proximity trigger! Starting ring...');
+                startProximityRing(true);
+            }
+        }
+
+        function startProximityRing(broadcast = true) {
+            if (isRinging) return;
+            isRinging = true;
+
+            document.getElementById('proximityAlert').style.display = 'flex';
+            const audio = document.getElementById('lkRingtone');
+            audio.play().catch(e => console.log('Audio play blocked:', e));
+
+            if (broadcast && ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'triggerRing',
+                    routeId: activeRouteId
+                }));
+            }
+        }
+
+        function stopProximityRing(broadcast = true) {
+            if (!isRinging) return;
+            isRinging = false;
+            ringDone = true; // Mark as reached
+
+            document.getElementById('proximityAlert').style.display = 'none';
+            const audio = document.getElementById('lkRingtone');
+            audio.pause();
+            audio.currentTime = 0;
+
+            if (broadcast && ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'stopRing',
+                    routeId: activeRouteId
+                }));
+            }
+
+            // Gated trigger: Now that they've met, seeker should get the "favour accomplished" pop
+            // In a real flow, the server would know both stopped ringing and send the confirmation trigger
+            // Here we trigger for the seeker role if we are on the seeker side
+            if (routingRole === 'seeker') {
+                // Wait small delay after ringing stops for better UX
+                setTimeout(() => {
+                    const postItem = document.querySelector(`[data-post-id="${activeRouteId}"]`);
+                    if (postItem) {
+                        showFavourNotification(`${remoteUserProfile.name} has arrived! Was your favour accomplished?`, remoteUserProfile.id, activeRouteId);
+                    }
+                }, 1500);
+            }
+        }
+    </script>
+</body>
+
+</html>
