@@ -1397,28 +1397,7 @@
             </p>
         </div>
 
-        <div class="auth-card hidden" id="otpCard">
-            <div class="auth-logo">🌸</div>
-            <h2 class="auth-title">Verify Account</h2>
-            <p style="margin-bottom: 20px; font-size: 0.9rem; color: #666;">We've sent a 6-digit verification code to
-                <span id="displayContact" style="font-weight: 700; color: var(--primary-color);"></span>. Please check
-                your messages/email.
-            </p>
-            <div class="input-group">
-                <label>Enter 6-Digit OTP</label>
-                <input type="text" id="otpInput" placeholder="Enter code" maxlength="6"
-                    style="text-align: center; font-size: 1.5rem; letter-spacing: 5px; font-weight: 700;">
-            </div>
-            <button class="btn-post" onclick="verifyAndSignup()" style="margin-top: 1.5rem;">Verify & Create
-                Account</button>
-            <p style="margin-top: 1rem; font-size: 0.9rem;">
-                Didn't get the code? <a href="#" onclick="handleSignup()"
-                    style="color: var(--primary-color);">Resend</a>
-            </p>
-            <p style="margin-top: 1rem; font-size: 0.9rem;">
-                Wrong info? <a href="#" onclick="toggleAuth('signup')" style="color: var(--primary-color);">Go Back</a>
-            </p>
-        </div>
+
     </div>
 
     <div class="main-container hidden" id="appContent">
@@ -1840,12 +1819,9 @@
             hideAuthErrors();
             document.getElementById('loginCard').classList.add('hidden');
             document.getElementById('signupCard').classList.add('hidden');
-            document.getElementById('otpCard').classList.add('hidden');
 
             if (type === 'signup') {
                 document.getElementById('signupCard').classList.remove('hidden');
-            } else if (type === 'otp') {
-                document.getElementById('otpCard').classList.remove('hidden');
             } else {
                 document.getElementById('loginCard').classList.remove('hidden');
             }
@@ -1889,34 +1865,14 @@
             }
         }
 
-        function handleSignup() {
-            const userBox = document.getElementById('signupUser').value.trim();
-            const contactBox = document.getElementById('signupContact').value.trim();
-            const passBox = document.getElementById('signupPass').value.trim();
-            const locPerm = document.getElementById('signupLocPermission').checked;
-            console.log('OTP:', otpCode);
-
-            if (!userBox || !contactBox || !passBox) { alert('Please fill in all fields'); return; }
-            if (!locPerm) { alert('You must allow location access to proceed.'); return; }
-
-            if (ws && ws.readyState === WebSocket.OPEN) {
-                ws.send(JSON.stringify({
-                    type: 'requestOTP',
-                    contact: contactBox
-                }));
-            } else {
-                alert('Connection not ready. Please wait...');
-            }
-        }
-
         function verifyAndSignup() {
             const userBox = document.getElementById('signupUser').value.trim();
             const contactBox = document.getElementById('signupContact').value.trim();
             const passBox = document.getElementById('signupPass').value.trim();
-            // const otpCode = document.getElementById('otpInput').value.trim();
+            const locPerm = document.getElementById('signupLocPermission').checked;
 
-            // if (!otpCode) { alert('Please enter the OTP'); return; }
-
+            if (!userBox || !contactBox || !passBox) { alert('Please fill in all fields'); return; }
+            if (!locPerm) { alert('You must allow location access to proceed.'); return; }
 
             initLocation();
 
@@ -1925,11 +1881,12 @@
                 ws.send(JSON.stringify({
                     type: 'signup',
                     username: userBox,
-                    contact: contactBox,
+                    phone: contactBox,
                     password: passBox,
-                    // otp: otpCode,
                     userId: newUserId
                 }));
+            } else {
+                alert('Connection not ready. Please wait...');
             }
         }
 
@@ -2324,11 +2281,15 @@
                     startRadarPings(); // Start broadcasting presence
                 };
 
-                ws.onmessage = function (event) {
-                    console.log('📨 RAW MESSAGE RECEIVED:', event.data);
+                ws.onmessage = async function (event) {
+                    let textData = event.data;
+                    if (event.data instanceof Blob) {
+                        textData = await event.data.text();
+                    }
+                    console.log('📨 RAW MESSAGE RECEIVED:', textData);
 
                     try {
-                        const data = JSON.parse(event.data);
+                        const data = JSON.parse(textData);
                         console.log('📨 PARSED MESSAGE:', data);
 
                         // Handle different message types
@@ -2351,13 +2312,8 @@
                         else if (data.type === 'signupSuccess') {
                             completeLogin(data.username, data.userId);
                         }
-                        else if (data.type === 'otpSent') {
-                            document.getElementById('displayContact').textContent = data.contact;
-                            toggleAuth('otp');
-                        }
                         else if (data.type === 'signupFailed') {
                             showAuthError('signupCard', data.message);
-                            showAuthError('otpCard', data.message);
                         }
                         else if (data.type === 'helpIndicated') {
                             console.log('✅ HELP INDICATED:', data.postId);

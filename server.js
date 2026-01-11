@@ -4,6 +4,8 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const net = require('net');
+const connectDB = require('./db');
+const User = require('./models/user');
 
 const HTTP_PORT = 3000;
 const WS_PORT = 8080;
@@ -81,13 +83,10 @@ const wss = new WebSocket.Server({ port: WS_PORT, host: '0.0.0.0' });
 let connectedClients = new Map();
 let activePosts = new Map(); // Store active posts in memory
 let users = new Map(); // Store users in memory
-let pendingOTPs = new Map(); // Store OTPs indexed by email/phone
 let messageLog = [];
 
-function generateOTP() {
-    return Math.floor(100000 + Math.random() * 900000).toString();
-}
 
+connectDB();
 wss.on('connection', (ws, req) => {
     const clientIP = req.socket.remoteAddress;
     const userId = 'user_' + Math.random().toString(36).substr(2, 9);
@@ -130,7 +129,7 @@ wss.on('connection', (ws, req) => {
     });
 
     // Handle incoming messages
-    ws.on('message', (message) => {
+    ws.on('message', async (message) => {
         try {
             const data = JSON.parse(message);
             const sender = connectedClients.get(ws);
@@ -164,56 +163,58 @@ wss.on('connection', (ws, req) => {
                     }));
                 });
                 return; // Don't broadcast sync requests to everyone
-            } else if (data.type === 'requestOTP') {
-                console.log(`   📧 OTP Requested for: ${data.contact}`);
-                const otp = generateOTP();
-                pendingOTPs.set(data.contact, otp);
 
-                // Simulate sending OTP
-                console.log(`\n   ${'='.repeat(20)}`);
-                console.log(`   🔔 SIMULATED OTP SENT TO: ${data.contact}`);
-                console.log(`   🔢 CODE: ${otp}`);
-                console.log(`   ${'='.repeat(20)}\n`);
-
-                ws.send(JSON.stringify({
-                    type: 'otpSent',
-                    contact: data.contact
-                }));
-                return;
             } else if (data.type === 'signup') {
                 console.log(`   📝 Signup Attempt: ${data.username} (${data.contact})`);
 
-                // Verify OTP
-                // const storedOtp = pendingOTPs.get(data.contact);
-                // if (!storedOtp || storedOtp !== data.otp) {
-                //     ws.send(JSON.stringify({ type: 'signupFailed', message: 'Invalid or expired OTP ❌' }));
-                //     console.log('   ❌ Invalid OTP');
-                //     return;
-                // }
 
-                if (users.has(data.username)) {
-                    ws.send(JSON.stringify({ type: 'signupFailed', message: 'Username already taken ❌' }));
-                    console.log('   ❌ Username taken');
-                } else {
-                    users.set(data.username, {
-                        password: data.password,
-                        userId: data.userId,
-                        contact: data.contact
-                    });
-                    pendingOTPs.delete(data.contact);
-                    ws.send(JSON.stringify({ type: 'signupSuccess', username: data.username, userId: data.userId }));
-                    console.log('   ✅ Signup successful');
+
+                try {
+                    // Check if username already exists in MongoDB
+                    const existingUser = await User.findOne({ username: data.username });
+                    if (existingUser) {
+                        ws.send(JSON.stringify({ type: 'signupFailed', message: 'Username already taken ❌' }));
+                        console.log('   ❌ Username taken');
+                    } else {
+                        const user = new User({
+                            username: data.username,
+                            phone: data.phone,
+                            password: data.password,
+                            userId: data.userId
+                        });
+                        await user.save();
+
+                        // Also add to in-memory map for quick lookup
+                        users.set(data.username, {
+                            username: data.username,
+                            password: data.password,
+                            userId: data.userId
+                        });
+
+                        ws.send(JSON.stringify({ type: 'signupSuccess', username: data.username, userId: data.userId }));
+                        console.log('   ✅ Signup successful');
+                    }
+                } catch (err) {
+                    console.log('   ❌ Signup error:', err.message);
+                    ws.send(JSON.stringify({ type: 'signupFailed', message: 'Signup failed. Please try again.' }));
                 }
                 return; // Don't broadcast
             } else if (data.type === 'login') {
                 console.log(`   🔑 Login Attempt: ${data.username}`);
-                const user = users.get(data.username);
-                if (user && user.password === data.password) {
-                    ws.send(JSON.stringify({ type: 'loginSuccess', username: data.username, userId: user.userId }));
-                    console.log('   ✅ Login successful');
-                } else {
-                    ws.send(JSON.stringify({ type: 'loginFailed', message: 'Wrong username or password ⚠️' }));
-                    console.log('   ❌ Login failed');
+
+                try {
+                    // Check MongoDB for user
+                    const user = await User.findOne({ username: data.username });
+                    if (user && user.password === data.password) {
+                        ws.send(JSON.stringify({ type: 'loginSuccess', username: data.username, userId: user.userId }));
+                        console.log('   ✅ Login successful');
+                    } else {
+                        ws.send(JSON.stringify({ type: 'loginFailed', message: 'Wrong username or password ⚠️' }));
+                        console.log('   ❌ Login failed');
+                    }
+                } catch (err) {
+                    console.log('   ❌ Login error:', err.message);
+                    ws.send(JSON.stringify({ type: 'loginFailed', message: 'Login failed. Please try again.' }));
                 }
                 return; // Don't broadcast
             }
